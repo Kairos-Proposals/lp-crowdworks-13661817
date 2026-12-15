@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kairos ご提案｜HTMLモック実装 × 求人LP（CF7＋公式LINE連携）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#16213E;
+    --navy-sub:#0F3460;
+    --orange:#FF7A30;
+    --line-green:#06C755;
+    --bg:#F5F3EE;
+    --text:#2B2B2B;
+    --line-soft:#D8D2C4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Noto Sans JP', sans-serif;
+    color:var(--text);
+    background:var(--bg);
+    line-height:1.8;
+    font-weight:400;
+  }
+  h1,h2,h3,h4{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    color:var(--navy);
+    line-height:1.5;
+  }
+  a{text-decoration:none;}
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+  section{
+    padding:96px 0;
+  }
+  .tag{
+    display:inline-block;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:12px;
+    letter-spacing:0.12em;
+    font-weight:700;
+    color:var(--navy-sub);
+    background:#fff;
+    border:1px solid var(--navy-sub);
+    padding:5px 14px;
+    border-radius:999px;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(6,199,85,0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(255,122,48,0.16), transparent 50%),
+      linear-gradient(160deg, #0B142B 0%, var(--navy) 55%, var(--navy-sub) 100%);
+    color:#fff;
+    padding:120px 0 90px;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+    background-size:42px 42px;
+    pointer-events:none;
+  }
+  .hero-inner{
+    position:relative;
+    z-index:2;
+  }
+  .hero .tag{
+    background:rgba(255,255,255,0.06);
+    border-color:rgba(255,255,255,0.35);
+    color:#fff;
+  }
+  .hero h1{
+    color:#fff;
+    font-size:clamp(28px, 4.4vw, 46px);
+    font-weight:900;
+    margin:28px 0 20px;
+    letter-spacing:0.01em;
+  }
+  .hero h1 span{
+    color:var(--orange);
+  }
+  .hero p.lead{
+    max-width:640px;
+    color:#D8DEEC;
+    font-size:16px;
+    margin-bottom:48px;
+  }
+  .hero-client{
+    font-size:13px;
+    color:#9FB0CF;
+    letter-spacing:0.05em;
+    margin-bottom:8px;
+  }
+
+  /* connection diagram */
+  .diagram{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    max-width:760px;
+    margin-top:20px;
+  }
+  .node{
+    flex:0 0 auto;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.22);
+    border-radius:14px;
+    padding:18px 16px;
+    text-align:center;
+    min-width:120px;
+    backdrop-filter:blur(2px);
+  }
+  .node .dot{
+    width:10px;height:10px;border-radius:50%;
+    margin:0 auto 10px;
+  }
+  .node.mock .dot{background:#8EA3D4;}
+  .node.wp .dot{background:var(--orange);}
+  .node.line .dot{background:var(--line-green);}
+  .node strong{
+    display:block;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:14px;
+    color:#fff;
+  }
+  .node small{
+    font-size:11px;
+    color:#B9C4DC;
+  }
+  .connector{
+    flex:1 1 auto;
+    height:2px;
+    background:repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0 6px, transparent 6px 12px);
+    position:relative;
+    min-width:24px;
+  }
+  .connector::after{
+    content:"▶";
+    position:absolute;
+    right:-4px; top:-9px;
+    font-size:10px;
+    color:rgba(255,255,255,0.6);
+  }
+  @media (max-width:640px){
+    .diagram{flex-direction:column; align-items:flex-start;}
+    .connector{width:2px; height:28px; margin-left:60px;}
+    .connector::after{top:auto; bottom:-6px; right:-4px; transform:rotate(90deg);}
+    .node{width:100%;}
+  }
+
+  /* ---------- SECTION: UNDERSTANDING ---------- */
+  .understand{
+    background:#fff;
+    border-top:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .understand .wrap{
+    display:grid;
+    grid-template-columns:1fr 1.3fr;
+    gap:56px;
+    align-items:start;
+  }
+  .understand h2{
+    font-size:clamp(22px,3vw,30px);
+    font-weight:700;
+  }
+  .understand .num{
+    display:block;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:13px;
+    color:var(--orange);
+    font-weight:700;
+    margin-bottom:10px;
+    letter-spacing:0.1em;
+  }
+  .understand-points{
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+  }
+  .u-point{
+    display:flex;
+    gap:16px;
+    padding:20px;
+    background:var(--bg);
+    border-left:3px solid var(--navy-sub);
+    border-radius:4px;
+  }
+  .u-point .mark{
+    flex:0 0 auto;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:900;
+    font-size:22px;
+    color:var(--navy-sub);
+    opacity:0.35;
+  }
+  .u-point p{
+    font-size:14.5px;
+    color:#3C3C3C;
+  }
+  .u-point strong{color:var(--navy);}
+  @media (max-width:800px){
+    .understand .wrap{grid-template-columns:1fr;}
+  }
+
+  /* ---------- SECTION: VALUE ---------- */
+  .value{
+    background:var(--navy);
+    color:#fff;
+    position:relative;
+  }
+  .value .wrap > .head{
+    max-width:620px;
+    margin-bottom:56px;
+  }
+  .value h2{color:#fff;font-size:clamp(22px,3vw,30px);}
+  .value .tag{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.3);color:#fff;}
+  .value-grid{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:18px;
+  }
+  @media (max-width:980px){
+    .value-grid{grid-template-columns:repeat(2, 1fr);}
+  }
+  @media (max-width:560px){
+    .value-grid{grid-template-columns:1fr;}
+  }
+  .vcard{
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:12px;
+    padding:26px 20px;
+    transition:transform 0.2s ease, background 0.2s ease;
+  }
+  .vcard:hover{
+    transform:translateY(-4px);
+    background:rgba(255,255,255,0.09);
+  }
+  .vcard .vnum{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:900;
+    font-size:26px;
+    color:var(--orange);
+    margin-bottom:14px;
+  }
+  .vcard h3{
+    color:#fff;
+    font-size:15.5px;
+    margin-bottom:10px;
+    font-weight:700;
+  }
+  .vcard p{
+    font-size:12.8px;
+    color:#C6CEDF;
+  }
+  .vcard.line-accent .vnum{color:var(--line-green);}
+
+  /* ---------- SECTION: PROCESS ---------- */
+  .process{background:var(--bg);}
+  .process .head{max-width:640px; margin-bottom:56px;}
+  .timeline{
+    position:relative;
+    padding-left:36px;
+    border-left:2px solid var(--line-soft);
+  }
+  .step{
+    position:relative;
+    margin-bottom:44px;
+  }
+  .step:last-child{margin-bottom:0;}
+  .step::before{
+    content:attr(data-n);
+    position:absolute;
+    left:-48px;
+    top:0;
+    width:34px;height:34px;
+    background:var(--navy);
+    color:#fff;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:700;
+    font-size:13px;
+  }
+  .step h3{
+    font-size:17px;
+    margin-bottom:8px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .step h3 .when{
+    font-size:11px;
+    color:var(--orange);
+    border:1px solid var(--orange);
+    padding:2px 10px;
+    border-radius:999px;
+    font-family:'Noto Sans JP',sans-serif;
+    font-weight:500;
+  }
+  .step p{
+    font-size:14px;
+    color:#444;
+    max-width:620px;
+  }
+  @media (max-width:560px){
+    .timeline{padding-left:28px;}
+    .step::before{left:-40px; width:28px; height:28px; font-size:12px;}
+  }
+
+  /* ---------- SECTION: FEE NOTE ---------- */
+  .fee{
+    background:#fff;
+    border-top:1px solid var(--line-soft);
+  }
+  .fee-box{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:0;
+    border:1px solid var(--line-soft);
+    border-radius:14px;
+    overflow:hidden;
+  }
+  .fee-col{padding:32px;}
+  .fee-col:first-child{
+    background:var(--navy);
+    color:#fff;
+  }
+  .fee-col:first-child h3{color:#fff;}
+  .fee-col:last-child{background:#FBF9F4;}
+  .fee-col h3{
+    font-size:16px;
+    margin-bottom:14px;
+  }
+  .fee-col ul{
+    list-style:none;
+    font-size:13.5px;
+  }
+  .fee-col li{
+    margin-bottom:10px;
+    padding-left:18px;
+    position:relative;
+  }
+  .fee-col li::before{
+    content:"・";
+    position:absolute;
+    left:0;
+  }
+  @media (max-width:700px){
+    .fee-box{grid-template-columns:1fr;}
+  }
+
+  /* ---------- CLOSING ---------- */
+  .closing{
+    background:
+      radial-gradient(circle at 80% 20%, rgba(6,199,85,0.15), transparent 45%),
+      linear-gradient(160deg, var(--navy-sub), var(--navy));
+    color:#fff;
+    text-align:center;
+    padding:100px 24px;
+  }
+  .closing h2{
+    color:#fff;
+    font-size:clamp(24px,4vw,36px);
+    margin-bottom:18px;
+  }
+  .closing p{
+    color:#D6DDEC;
+    max-width:560px;
+    margin:0 auto 40px;
+    font-size:14.5px;
+  }
+  .cta-row{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:16px 32px;
+    border-radius:999px;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:700;
+    font-size:14.5px;
+    transition:transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .btn-main{
+    background:var(--orange);
+    color:#fff;
+    box-shadow:0 8px 24px rgba(255,122,48,0.35);
+  }
+  .btn-sub{
+    background:transparent;
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.4);
+  }
+  .btn:hover{transform:translateY(-3px);}
+  footer{
+    background:#0B142B;
+    color:#7E8CA8;
+    text-align:center;
+    padding:28px;
+    font-size:12px;
+    letter-spacing:0.05em;
+  }
+</style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-client">TMMM 様 ご提案資料</div>
+      <span class="tag">KAIROS PROPOSAL</span>
+      <h1>支給いただくHTMLモックを、<br>そのまま<span>“動くLP”</span>に変える。</h1>
+      <p class="lead">
+        企画・デザイン・原稿はすでに固まっている——。だからこそ私たちの仕事は、
+        そのモックを一切崩さず、Contact Form 7と公式LINEの導線として正確に機能させることです。
+        派遣求人LPの仮登録からLINE接続までを、確認環境で安心してテストできる状態にしてお届けします。
+      </p>
+
+      <div class="diagram">
+        <div class="node mock">
+          <div class="dot"></div>
+          <strong>HTMLモック</strong>
+          <small>支給デザイン一式</small>
+        </div>
+        <div class="connector"></div>
+        <div class="node wp">
+          <div class="dot"></div>
+          <strong>WordPress</strong>
+          <small>CF7 / 画面切替</small>
+        </div>
+        <div class="connector"></div>
+        <div class="node line">
+          <div class="dot"></div>
+          <strong>公式LINE</strong>
+          <small>友だち追加導線</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="understand">
+    <div class="wrap">
+      <div>
+        <span class="num">案件理解</span>
+        <h2>これは「作る」案件ではなく、<br>「正確に組み込む」案件だと捉えています。</h2>
+      </div>
+      <div class="understand-points">
+        <div class="u-point">
+          <div class="mark">01</div>
+          <p><strong>既存の人材紹介LPで動いている「仮登録→公式LINE誘導」という型</strong>を、派遣求人向けにも横展開したい。デザインの再発明は不要で、実装の再現性が最優先。</p>
+        </div>
+        <div class="u-point">
+          <div class="mark">02</div>
+          <p>フォームは<strong>氏名・年代の2項目</strong>とシンプル。だからこそ、送信後の<strong>画面切り替えとLINEボタンの見せ方</strong>にLPとしての完成度が表れます。</p>
+        </div>
+        <div class="u-point">
+          <div class="mark">03</div>
+          <p>照合の自動化は対象外とのことですので、<strong>御社運用者が無理なく回せる照合手順</strong>（受付番号の表示方法や通知設計など）をあわせてご提案します。</p>
+        </div>
+        <div class="u-point">
+          <div class="mark">04</div>
+          <p>ゴールは本番公開ではなく<strong>確認環境での動作証跡</strong>。スマホ表示・通知・画面遷移・LINE遷移をひとつずつ確認できる形でお渡しします。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="value">
+    <div class="wrap">
+      <div class="head">
+        <span class="tag">WHAT WE DO</span>
+        <h2 style="margin-top:20px;">Kairosが担う5つの実装ポイント</h2>
+      </div>
+      <div class="value-grid">
+        <div class="vcard">
+          <div class="vnum">01</div>
+          <h3>モック忠実実装</h3>
+          <p>支給HTML・CSS・JSを崩さず、既存WordPress環境へ1ページとして確認用に設置します。</p>
+        </div>
+        <div class="vcard">
+          <div class="vnum">02</div>
+          <h3>Contact Form 7設計</h3>
+          <p>氏名・年代の受付フォームを構築。バリデーションと受付通知までセットで設定します。</p>
+        </div>
+        <div class="vcard line-accent">
+          <div class="vnum">03</div>
+          <h3>送信後の画面切替</h3>
+          <p>送信成功後、フォーム欄を完了案内へ切り替え、公式LINE友だち追加ボタンを表示します。</p>
+        </div>
+        <div class="vcard line-accent">
+          <div class="vnum">04</div>
+          <h3>LINE導線の設定</h3>
+          <p>専用アカウントの友だち追加URLをボタンへ設定し、スマホ遷移までを含めて確認します。</p>
+        </div>
+        <div class="vcard">
+          <div class="vnum">05</div>
+          <h3>照合運用のご提案</h3>
+          <p>仮登録者とLINE流入者の突合を、受付番号表示など運用レベルで回せる手順にまとめます。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="process">
+    <div class="wrap">
+      <div class="head">
+        <span class="tag" style="background:#fff;">SCHEDULE</span>
+        <h2 style="margin-top:20px;">進め方のイメージ</h2>
+      </div>
+      <div class="timeline">
+        <div class="step" data-n="1">
+          <h3>支給物の確認・キックオフ <span class="when">着手日</span></h3>
+          <p>HTMLモック・仕様書・参考LP URLを受領し、フォーム項目とLINE導線の仕様を確認します。</p>
+        </div>
+        <div class="step" data-n="2">
+          <h3>確認環境への1ページ設置 <span class="when">〜2営業日目</span></h3>
+          <p>既存WordPressの確認環境に、モック通りの表示でページを設置します。</p>
+        </div>
+        <div class="step" data-n="3">
+          <h3>CF7構築・画面切替・LINE導線 <span class="when">〜3〜4営業日目</span></h3>
+          <p>氏名・年代フォームの設定、送信後の完了案内への切替、友だち追加ボタンの設定まで実装します。</p>
+        </div>
+        <div class="step" data-n="4">
+          <h3>総合動作確認 <span class="when">〜5営業日目</span></h3>
+          <p>スマホ表示、受付通知、画面切替、LINE遷移を一通り確認し、結果を記録します。</p>
+        </div>
+        <div class="step" data-n="5">
+          <h3>納品・引き継ぎ</h3>
+          <p>確認用URL、動作確認結果、文言・リンク更新手順をまとめて共有し、本番判断にご活用いただきます。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fee">
+    <div class="wrap">
+      <div class="fee-box">
+        <div class="fee-col">
+          <h3>お見積りの考え方</h3>
+          <ul>
+            <li>ご提示の40,000〜60,000円の範囲内で対応可能な想定です</li>
+            <li>確認用URL・動作確認結果・更新手順の共有まで含みます</li>
+            <li>着手可能日・納期は支給物受領後に個別にご提示します</li>
+          </ul>
+        </div>
+        <div class="fee-col">
+          <h3>追加費用が発生しうる場合</h3>
+          <ul>
+            <li>モックに無い追加ページ・追加フォーム項目が発生した場合</li>
+            <li>照合フローの自動化（別案件として切り出しご提案可能）</li>
+            <li>本番公開後の運用保守・広告連携など別案件領域</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <span class="tag">NEXT ACTION</span>
+    <h2 style="margin-top:22px;">モックを、迷わずLINEへつながる1ページに。</h2>
+    <p>
+      支給HTMLの組み込み実績、フォーム送信後の画面切替実績がございます。
+      詳細な仕様書・HTMLモックを共有いただければ、具体的な概算とスケジュールを即日ご提示します。
+    </p>
+    <div class="cta-row">
+      <a href="#" class="btn btn-main">Kairosに見積りを依頼する</a>
+      <a href="#" class="btn btn-sub">実績・事例を見る</a>
+    </div>
+  </section>
+
+  <footer>
+    Kairos — Web制作・システム開発チーム ｜ 本提案は TMMM 様向けに作成しています
+  </footer>
+
+</body>
+</html>
